@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cheerrie 的小確幸手帖</title>
+<title>Cheerrie's Blog</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
@@ -129,7 +129,7 @@ footer { color: var(--muted); font-size: 13px; padding: 0 0 40px; }
 <body>
 <div class="topbar">
   <div class="wrap">
-    <a class="brand" href="#">Cheerrie 的小確幸手帖<span class="dot">。</span></a>
+    <a class="brand" href="#">Cheerrie's Blog<span class="dot">.</span></a>
     <nav aria-label="分頁">
       <a href="#" id="nav-home">小確幸</a>
       <a href="#shelf" id="nav-shelf">書影評</a>
@@ -1517,10 +1517,10 @@ function render() {
   const onShelf = id === "shelf" || !!item;
   document.getElementById("nav-home").setAttribute("aria-current", onShelf ? "false" : "page");
   document.getElementById("nav-shelf").setAttribute("aria-current", onShelf ? "page" : "false");
-  if (story) { renderStory(story); window.scrollTo(0, 0); document.title = `${story.title}｜Cheerrie 的小確幸手帖`; }
+  if (story) { renderStory(story); window.scrollTo(0, 0); document.title = `${story.title}｜Cheerrie's Blog`; }
   else if (item) { renderReview(item); window.scrollTo(0, 0); document.title = `${item.title}｜書影評`; }
-  else if (id === "shelf") { renderShelf(); window.scrollTo(0, lastShelfScroll); document.title = "書影評｜Cheerrie 的小確幸手帖"; }
-  else { renderHome(); window.scrollTo(0, 0); document.title = "Cheerrie 的小確幸手帖"; }
+  else if (id === "shelf") { renderShelf(); window.scrollTo(0, lastShelfScroll); document.title = "書影評｜Cheerrie's Blog"; }
+  else { renderHome(); window.scrollTo(0, 0); document.title = "Cheerrie's Blog"; }
   app.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => { location.hash = b.dataset.go; }));
   requestAnimationFrame(paint);
 }
