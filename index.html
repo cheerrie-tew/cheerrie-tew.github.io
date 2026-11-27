@@ -91,6 +91,9 @@ h2.sec { margin-top: 32px; }
 .ending { margin-top: 36px; padding-top: 18px; border-top: 1px solid var(--line); font-family: var(--font-display); color: var(--muted); font-size: 15px; }
 
 /* 書影評 */
+.shelf-hero { margin-top: 32px; }
+.shelf-hero canvas { width: 100%; height: 210px; display: block; border-radius: 10px; border: 1px solid var(--line); }
+@media (max-width: 560px) { .shelf-hero canvas { height: 160px; } }
 .stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 4px 0 6px; }
 .stat b { font-family: var(--font-display); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; margin-right: 4px; }
 .stat span { color: var(--muted); font-size: 14px; }
@@ -1467,7 +1470,74 @@ function drawKobe(canvas) {
   }
   requestAnimationFrame(frame);
 }
+
+/* ===== 插畫：書架與膠卷（書影評頁頂部） ===== */
+function drawShelf(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  const ctx = canvas.getContext("2d"); ctx.scale(dpr, dpr);
+  let seed = 20261127; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const colors = ["#b8364f", "#4f6b5a", "#26282d", "#d9c7a7", "#c99a3e", "#6f86a6", "#e7b7b9", "#8a5a44"];
+  const shelfY = h * .86;
+  const books = []; let x = 18;
+  while (x < w - 18) {
+    const bw = 12 + rnd() * 16, bh = h * (.24 + rnd() * .24);
+    const lean = rnd() < .08 ? (rnd() < .5 ? -1 : 1) * .12 : 0;
+    books.push({ x, bw, bh, c: colors[Math.floor(rnd() * colors.length)], band: rnd(), lean, ph: rnd() * 100 });
+    x += bw + 2 + (rnd() < .12 ? 10 : 0);
+  }
+  const frames = Array.from({ length: 40 }, () => colors[Math.floor(rnd() * colors.length)]);
+  const stars = Array.from({ length: 14 }, () => ({ x: rnd() * w, s: rnd(), sp: .4 + rnd() * .6, sz: 8 + rnd() * 8 }));
+  const token = canvas._run = {};
+  function frame(now) {
+    if (canvas._run !== token || !canvas.isConnected) return;
+    const T = reduceMotion ? 0 : now / 1000;
+    // 背景
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, "#fbf7ef"); g.addColorStop(1, "#f3e6e2");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    // 膠卷：斜斜地緩慢往左捲動
+    ctx.save(); ctx.translate(0, h * .12); ctx.rotate(-.04);
+    const fh = h * .17, fw = fh * 1.25, off = (T * 22) % (fw + 6);
+    ctx.fillStyle = "rgba(38,40,45,.88)"; ctx.fillRect(-20, 0, w + 60, fh);
+    for (let i = -1; i * (fw + 6) < w + 60; i++) {
+      const fx = i * (fw + 6) - off;
+      const fc = frames[(i + Math.floor(T * 22 / (fw + 6)) + 400) % frames.length];
+      ctx.fillStyle = fc; ctx.globalAlpha = .85; ctx.fillRect(fx + 3, fh * .2, fw, fh * .6); ctx.globalAlpha = 1;
+      ctx.fillStyle = "rgba(255,255,255,.25)"; ctx.beginPath(); ctx.moveTo(fx + fw * .45, fh * .38); ctx.lineTo(fx + fw * .45, fh * .62); ctx.lineTo(fx + fw * .62, fh * .5); ctx.fill();
+      ctx.fillStyle = "#fbf7ef";
+      for (let k = 0; k < 4; k++) { ctx.fillRect(fx + 6 + k * fw / 4, fh * .05, fw / 8, fh * .08); ctx.fillRect(fx + 6 + k * fw / 4, fh * .87, fw / 8, fh * .08); }
+    }
+    ctx.restore();
+    // 書架
+    const pick = Math.floor(T / 2.6) % books.length, pT = (T % 2.6) / 2.6;
+    books.forEach((b, i) => {
+      let lift = 0;
+      if (!reduceMotion && i === (pick * 7) % books.length) lift = Math.sin(pT * Math.PI) * h * .1;
+      ctx.save(); ctx.translate(b.x + b.bw / 2, shelfY - lift); ctx.rotate(b.lean);
+      ctx.fillStyle = b.c; ctx.fillRect(-b.bw / 2, -b.bh, b.bw, b.bh);
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(-b.bw / 2, -b.bh * (.2 + b.band * .5), b.bw, 3);
+      ctx.fillRect(-b.bw / 2, -b.bh * (.12 + b.band * .5), b.bw, 1.5);
+      ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(b.bw / 2 - 2, -b.bh, 2, b.bh);
+      ctx.restore();
+    });
+    // 飄起來的星星（星等）
+    stars.forEach(st => {
+      const p = ((T * st.sp * .12) + st.s) % 1;
+      const sy = shelfY - h * .5 - p * h * .2, a = Math.sin(p * Math.PI) * .7;
+      ctx.globalAlpha = a; ctx.fillStyle = "#b8364f"; ctx.font = `${st.sz}px serif`; ctx.textAlign = "center";
+      ctx.fillText("★", st.x + Math.sin(T + st.s * 10) * 8, sy);
+    });
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#8a5a44"; ctx.fillRect(0, shelfY, w, 6);
+    ctx.fillStyle = "rgba(138,90,68,.25)"; ctx.fillRect(0, shelfY + 6, w, 4);
+    if (!reduceMotion) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 function paint() {
+  document.querySelectorAll('canvas[data-art="shelf"]').forEach(drawShelf);
   document.querySelectorAll('canvas[data-art="cat"]').forEach(drawCat);
   document.querySelectorAll('canvas[data-art="kobe"]').forEach(drawKobe);
 }
@@ -1543,7 +1613,8 @@ function renderShelf(keepFocus) {
   const years = SHELF.map(i => i.date.slice(0, 4)).filter(Boolean).sort();
   app.innerHTML = `
     <div class="wrap wide">
-      <header class="page">
+      <div class="shelf-hero"><canvas data-art="shelf" aria-hidden="true"></canvas></div>
+      <header class="page" style="padding-top:28px">
         <h1>書影評</h1>
         <p>${years[0]} 年至今看過的小說、電影、劇集與動畫，附上我的星等和碎碎念。</p>
       </header>
